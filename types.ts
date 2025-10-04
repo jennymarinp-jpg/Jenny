@@ -1,15 +1,15 @@
+// Fix: Defined and exported the RiskCategory enum here to break a circular dependency.
+export enum RiskCategory {
+  Locativo = 'LOCATIVO',
+  Visual = 'VISUAL',
+  Biologico = 'BIOLOGICO',
+}
 
 export enum GameState {
   Home = 'HOME',
   Selection = 'SELECTION',
   Playing = 'PLAYING',
   Summary = 'SUMMARY',
-}
-
-export enum RiskCategory {
-  Locativo = 'LOCATIVO',
-  Visual = 'VISUAL',
-  Biologico = 'BIOLOGICO',
 }
 
 export interface Question {
@@ -42,4 +42,12 @@ export interface RiskType {
   description: string;
   icon: React.ComponentType<{ className?: string }>;
   promptTopic: string;
+}
+
+export interface SavedProgress {
+  gameState: GameState;
+  selectedRiskTypeId: RiskCategory | null;
+  scenario: ScenarioData | null;
+  score: number;
+  foundRiskIds: number[];
 }

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { ScenarioData, RiskType, Risk } from '../types';
 import { generateScenario } from '../services/geminiService';
@@ -9,15 +8,26 @@ import { CheckCircleIcon, ExclamationIcon } from './icons/Icons';
 interface GameScreenProps {
   riskType: RiskType;
   onGameFinish: (score: number, scenario: ScenarioData) => void;
+  initialScenario: ScenarioData | null;
+  initialScore: number;
+  initialFoundRiskIds: number[];
+  onGameUpdate: (update: { scenario: ScenarioData; score: number; foundRiskIds: number[] }) => void;
 }
 
-const GameScreen: React.FC<GameScreenProps> = ({ riskType, onGameFinish }) => {
-  const [scenario, setScenario] = useState<ScenarioData | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+const GameScreen: React.FC<GameScreenProps> = ({ 
+  riskType, 
+  onGameFinish, 
+  initialScenario, 
+  initialScore, 
+  initialFoundRiskIds, 
+  onGameUpdate 
+}) => {
+  const [scenario, setScenario] = useState<ScenarioData | null>(initialScenario);
+  const [loading, setLoading] = useState<boolean>(!initialScenario);
   const [error, setError] = useState<string | null>(null);
   const [activeRisk, setActiveRisk] = useState<Risk | null>(null);
-  const [foundRiskIds, setFoundRiskIds] = useState<number[]>([]);
-  const [score, setScore] = useState<number>(0);
+  const [foundRiskIds, setFoundRiskIds] = useState<number[]>(initialFoundRiskIds);
+  const [score, setScore] = useState<number>(initialScore);
 
   useEffect(() => {
     const fetchScenario = async () => {
@@ -37,9 +47,17 @@ const GameScreen: React.FC<GameScreenProps> = ({ riskType, onGameFinish }) => {
       }
     };
 
-    fetchScenario();
+    if (!initialScenario) {
+        fetchScenario();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [riskType]);
+  }, [riskType, initialScenario]);
+
+  useEffect(() => {
+    if (scenario) {
+      onGameUpdate({ scenario, score, foundRiskIds });
+    }
+  }, [scenario, score, foundRiskIds, onGameUpdate]);
 
   const handleHotspotClick = useCallback((risk: Risk) => {
     if (!foundRiskIds.includes(risk.id)) {
@@ -61,10 +79,10 @@ const GameScreen: React.FC<GameScreenProps> = ({ riskType, onGameFinish }) => {
   }, []);
 
   useEffect(() => {
-    if (scenario && foundRiskIds.length === scenario.risks.length) {
+    if (scenario && foundRiskIds.length > 0 && foundRiskIds.length === scenario.risks.length) {
       setTimeout(() => {
         onGameFinish(score, scenario);
-      }, 1500); // Wait a bit before transitioning to summary
+      }, 1500);
     }
   }, [foundRiskIds, scenario, onGameFinish, score]);
 
@@ -100,9 +118,10 @@ const GameScreen: React.FC<GameScreenProps> = ({ riskType, onGameFinish }) => {
             <button
               key={risk.id}
               style={{ top: risk.position.top, left: risk.position.left }}
-              className="absolute transform -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300"
+              className="absolute transform -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 group"
               onClick={() => handleHotspotClick(risk)}
               disabled={isFound}
+              aria-label={`Identificar riesgo: ${risk.name}`}
             >
               {isFound ? (
                 <CheckCircleIcon className="w-12 h-12 text-green-400 animate-pulse" />
